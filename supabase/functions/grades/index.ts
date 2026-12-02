@@ -45,6 +45,7 @@ async function database<T>(path: string, query?: URLSearchParams, body?: unknown
 }
 
 const table = "karnaugh_published_grades";
+const numberTable = "karnaugh_number_grades";
 const rowFields = "student_id,exam_title,score,access_code";
 
 async function lookup(request: Request) {
@@ -119,11 +120,54 @@ async function admin(request: Request, examId: string) {
   })) });
 }
 
+async function lookupByNumber(request: Request) {
+  const body = await readBody(request);
+  const studentId = typeof body?.studentId === "string" ? digits(body.studentId.trim()) : "";
+  if (!/^\d{1,40}$/.test(studentId)) return fail("شمارهٔ دانشجویی معتبر نیست.", 400);
+  const rows = await database<Pick<StoredGrade, "exam_title" | "score">[]>(numberTable, new URLSearchParams({
+    select: "exam_title,score",
+    student_id: "eq." + studentId,
+    order: "updated_at.desc,exam_title.asc",
+  }));
+  return respond({ grades: rows.map((row) => ({ title: row.exam_title, score: Number(row.score) })) });
+}
+
+async function saveByNumber(request: Request) {
+  const authorization = request.headers.get("authorization");
+  if (!authorization?.startsWith("Bearer ") || !authorization.slice(7).trim()) {
+    return fail("ابتدا وارد پنل استاد شوید.", 401);
+  }
+  const check = await fetch(Deno.env.get("SUPABASE_URL") + "/functions/v1/classroom/api/admin/exams", {
+    headers: { Authorization: authorization },
+    redirect: "error",
+  });
+  if (check.status === 401 || check.status === 403) return fail("دسترسی به پنل استاد تأیید نشد.", 401);
+  if (!check.ok || !Array.isArray(await check.json())) return unavailable();
+
+  const body = await readBody(request);
+  const studentId = typeof body?.studentId === "string" ? digits(body.studentId.trim()) : "";
+  const title = typeof body?.title === "string" ? body.title.trim().normalize("NFC") : "";
+  const score = body?.score;
+  if (!/^\d{1,40}$/.test(studentId) || !title || title.length > 150 || /[\x00-\x1f\x7f]/.test(title) ||
+      typeof score !== "number" || !Number.isFinite(score) || score < 0 || score > 20 ||
+      Number(score.toFixed(2)) !== score) {
+    return fail("عنوان امتحان، شمارهٔ دانشجویی یا نمره معتبر نیست.", 400);
+  }
+  await database("rpc/karnaugh_save_number_grade", undefined, {
+    target_student: studentId,
+    target_title: title,
+    target_score: score,
+  });
+  return respond({ saved: true });
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   const path = new URL(request.url).pathname;
   const adminRoute = path.match(/\/grades\/admin\/([A-Za-z0-9_-]{1,100})\/?$/);
   try {
+    if (request.method === "POST" && /\/grades\/by-number\/?$/.test(path)) return await lookupByNumber(request);
+    if (request.method === "POST" && /\/grades\/admin\/by-number\/?$/.test(path)) return await saveByNumber(request);
     if (request.method === "POST" && /\/grades\/lookup\/?$/.test(path)) return await lookup(request);
     if (adminRoute && (request.method === "GET" || request.method === "POST")) {
       return await admin(request, adminRoute[1]);
