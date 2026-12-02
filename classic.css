@@ -1,0 +1,82 @@
+:root {
+  --paper: #f5f1e8;
+  --surface: #fffdf8;
+  --ink: #212d40;
+  --navy: #18283e;
+  --navy-light: #2c4668;
+  --subtle: #4e5b6c;
+  --rule: #d4cbb8;
+  --gold: #d5b477;
+  --soft: #efebe1;
+  --line-blue: #a9b8cc;
+}
+
+body { background: var(--paper); color: var(--ink); }
+main:focus { outline: none; }
+.topbar { background: var(--navy); color: var(--surface); border-bottom: 3px solid var(--gold); }
+.brand-icon { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
+.brand small, nav a { color: #e0e5ee; }
+.header-tag { color: #e0e5ee; border-color: #68758a; }
+nav a { white-space: nowrap; }
+nav a.active, nav a:hover { color: #fff; border-bottom: 2px solid var(--gold); }
+.topbar a:focus-visible { outline-color: var(--gold); }
+.hero h1 em, .eyebrow { color: var(--navy-light); }
+.eyebrow:before { background: #9a6f30; border-radius: 0; }
+.intro, .muted, .page-heading p, .process p, .login-card p,
+.field small, .privacy-note, .map-hint, .student-meta, .section-index,
+.card-label span, .syntax-help, .legend, .exam-item small, .empty,
+.loading, footer { color: var(--subtle); }
+.login-card, .card { background: var(--surface); border: 1px solid var(--rule); box-shadow: none; }
+.login-card { border-top: 3px solid var(--navy); }
+button, input, textarea, select, .brand-icon, .header-tag, .login-card,
+.card, .pill, .badge, .note, .timer, .receipt-code, .exam-item, .empty,
+.credentials-note, .confirm-panel, .kmap td, .mini-map span, #toast { border-radius: 2px; }
+input, textarea, select { background: #fff; color: var(--ink); border-color: #a99f8a; }
+input::placeholder, textarea::placeholder { color: #68717d; }
+button:focus-visible, a:focus-visible, input:focus, textarea:focus, select:focus { outline-color: #2b527b; }
+button:hover:not(:disabled) { transform: none; }
+.primary { background: var(--navy-light); }
+.primary:hover { background: var(--navy); }
+.secondary { background: var(--surface); color: var(--navy-light); border-color: var(--line-blue); }
+.secondary:hover { background: #e7edf4; }
+.process, .step-number, footer, .card-label, .syntax-help { border-color: var(--rule); }
+.pill, .note, .exam-item, .receipt-code, .empty, .tool-row button, .syntax-help code,
+.step-number, table.results th, table.results td { border-color: var(--rule); }
+.pill, .note, .exam-item, .receipt-code, .tool-row button, .syntax-help code, table.results th {
+  color: var(--ink); background: var(--soft);
+}
+.timer, #toast { background: var(--navy); }
+.timer small { color: #e0e5ee; }
+.badge, .success-icon, .kmap td.one, .mini-map .lit { background: #e3eaf3; color: var(--navy); border-color: var(--line-blue); }
+.dot { background: #45698e; }
+.dot.zero { background: #ccc5b7; }
+.kmap th, .kmap td, .mini-map span { color: var(--subtle); }
+.kmap td, .mini-map span { background: var(--soft); border-color: var(--rule); }
+.kmap td small { color: var(--subtle); }
+.kmap td.selected { outline-color: #a36c1c; }
+.kmap td:focus-visible { outline-color: #2b527b; }
+
+.exam-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+.grades-lookup { margin-inline: auto; max-width: 460px; }
+.grades-lookup h1 { font-size: 26px; }
+.grade-result { margin-top: 20px; padding: 16px; border: 1px solid var(--line-blue); background: #e3eaf3; }
+.grade-result p { margin: 0; color: var(--ink); }
+.grade-result strong { display: block; font-size: 24px; margin-top: 5px; }
+.grade-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.grade-input { width: 104px; padding: 7px 10px; }
+.grade-status { margin: 12px 0 0; color: var(--subtle); }
+.grade-status.error { color: #a24532; }
+
+@media (max-width: 620px) {
+  .topbar { height: auto; min-height: 80px; flex-wrap: wrap; padding-block: 12px; }
+  nav { gap: 12px; }
+  .exam-actions { flex-shrink: 1; }
+}
+
+@media (max-width: 380px) {
+  .topbar nav { width: 100%; }
+}
+
+@media print {
+  body, .card { background: #fff; }
+}

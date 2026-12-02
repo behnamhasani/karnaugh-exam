@@ -92,7 +92,18 @@ async function adminHome() {
   const exams = await api('/api/admin/exams', { admin: true });
   app.innerHTML = `<div class="page-heading"><div><div class="eyebrow">مدیریت کلاس</div><h1>پنل استاد</h1><p>ساخت آزمون، کدهای ورود و پاسخ‌های دانشجویان.</p></div><button class="secondary" id="admin-logout">خروج</button></div><div class="admin-layout"><section class="card"><div class="card-label"><h2>ساخت آزمون جدید</h2><span>NEW EXAM</span></div><form id="create-exam"><label class="field"><span>عنوان آزمون</span><input name="title" required maxlength="150" placeholder="مثلاً میان‌ترم مدار منطقی"></label><div class="form-grid"><label class="field"><span>زمان (دقیقه)</span><input name="duration" type="number" min="1" max="180" value="20" required></label><label class="field"><span>فرم پاسخ</span><select name="mode"><option value="mixed">ترکیبی SOP / POS</option value="SOP">فقط SOP</option><option value="POS">فقط POS</option></select></label></div><label class="field"><span>فهرست دانشجویان</span><textarea name="roster" rows="6" placeholder="40312001, نام دانشجو&#10;40312002, نام دانشجو" required></textarea><small>هر خط: شماره دانشجویی، نام اختیاری. حداکثر ۵۰۰ نفر.</small></label><div class="note">هر دانشجو یک سؤال متفاوت می‌گیرد. دشواری در بازهٔ ۲ تا ۵ جملهٔ کمینه است؛ دشواری سؤال‌ها الزاماً یکسان نیست.</div><button class="primary full" type="submit">ساخت آزمون و تولید کدهای ورود</button><p class="form-message" id="create-error" role="alert"></p></form></section><div><section class="card"><div class="card-label"><h2>آزمون‌های شما</h2><span>${exams.length} EXAMS</span></div><div class="exam-list">${exams.length ? exams.map(e => `<div class="exam-item"><div><b>${esc(e.title)}</b><small>${fa(e.students)} دانشجو · ${fa(e.duration)} دقیقه · ${esc(e.mode)} · ${e.open ? 'شروع باز' : 'شروع بسته'}</small></div><button class="secondary" data-exam="${e.id}">پاسخ‌ها ←</button></div>`).join('') : '<div class="empty">اولین آزمون کلاس را از فرم کناری بسازید.</div>'}</div></section><div id="detail" class="detail"></div></div></div>`;
   $('#admin-logout').onclick = () => { if (credentials && !confirm('کدهای ورود نمایش‌داده‌شده را ذخیره کرده‌اید؟ پس از خروج بازیابی نمی‌شوند.')) return; adminToken = ''; credentials = null; sessionStorage.removeItem('admin-token'); adminLogin(); };
-  document.querySelectorAll('[data-exam]').forEach(b => b.onclick = () => busy(b, () => showReport(b.dataset.exam)));
+  document.querySelectorAll('[data-exam]').forEach(reportButton => {
+    const examId = reportButton.dataset.exam;
+    reportButton.onclick = () => busy(reportButton, () => showReport(examId));
+    const gradeButton = document.createElement('button');
+    gradeButton.className = 'secondary';
+    gradeButton.textContent = 'ثبت نمرات';
+    gradeButton.onclick = () => busy(gradeButton, () => showGradeAdmin(examId));
+    const actions = document.createElement('div');
+    actions.className = 'exam-actions';
+    reportButton.replaceWith(actions);
+    actions.append(reportButton, gradeButton);
+  });
   $('#create-exam').onsubmit = async e => {
     e.preventDefault();
     if (credentials && !confirm('کدهای ورود آزمون قبلی را ذخیره کرده‌اید؟')) return;
@@ -117,6 +128,11 @@ async function showReport(id) {
 }
 window.addEventListener('beforeunload', e => { if (attempt?.started !== null && attempt?.submitted === null && $('#answer') && $('#answer').value !== attempt.draft) { e.preventDefault(); e.returnValue = ''; } });
 async function boot() {
+  if (new URLSearchParams(location.search).get('view') === 'grades') {
+    $('#grades-nav').classList.add('active');
+    $('#grades-nav').setAttribute('aria-current', 'page');
+    return gradesLookup();
+  }
   if (window.KARNAUGH_CONFIG?.cloud && !apiBase) { app.innerHTML = '<section class="card"><h1>اتصال آزمون هنوز تنظیم نشده است.</h1><p>پس از راه‌اندازی پایگاه داده، نشانی سرور باید در تنظیمات سایت ثبت شود.</p></section>'; return; }
   if (location.pathname === '/admin' || new URLSearchParams(location.search).get('view') === 'admin') { $('#admin-nav').classList.add('active'); if (!adminToken) return adminLogin(); try { await adminHome(); } catch { sessionStorage.removeItem('admin-token'); adminLogin(); } }
   else { $('#student-nav').classList.add('active'); if (!token) return login(); app.innerHTML = '<p class="loading">در حال بازیابی آزمون…</p>'; try { sync(await api('/api/attempt')); student(); } catch (e) { if (e.status === 401) { sessionStorage.removeItem('student-token'); token = ''; login(); } else { app.innerHTML = '<section class="card"><h2>ارتباط با سرور برقرار نشد.</h2><p>برای بازیابی آزمون، اتصال را بررسی و صفحه را تازه‌سازی کنید. زمان سرور ادامه دارد.</p><button class="primary" id="retry">تلاش دوباره</button></section>'; $('#retry').onclick = boot; } } }

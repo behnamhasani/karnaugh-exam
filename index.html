@@ -3,15 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#142c35">
+  <meta name="theme-color" content="#18283e">
   <title>کارنو | آزمون مدار منطقی</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./classic.css">
   <script src="./config.js" defer></script>
+  <script src="./grades.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="./"><span class="brand-icon" aria-hidden="true">▦</span><span>کارنو<small>آزمایشگاه مدار منطقی</small></span></a><nav><a href="./" id="student-nav">ورود دانشجو</a><a href="./?view=admin" id="admin-nav">پنل استاد <span aria-hidden="true">↗</span></a></nav><span class="header-tag">A · B · C · D</span></header>
+  <header class="topbar"><a class="brand" href="./"><span class="brand-icon" aria-hidden="true">▦</span><span>کارنو<small>آزمایشگاه مدار منطقی</small></span></a><nav aria-label="منوی اصلی"><a href="./" id="student-nav">ورود دانشجو</a><a href="./?view=grades" id="grades-nav">نمرات</a><a href="./?view=admin" id="admin-nav">پنل استاد</a></nav><span class="header-tag">A · B · C · D</span></header>
   <main id="app" tabindex="-1"></main>
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <footer><span>کارنو / مدار منطقی</span><span>چهار متغیر، یک مسیر ساده‌تر.</span><span class="footer-mark">00 → 01 → 11 → 10</span></footer>
