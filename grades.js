@@ -24,6 +24,101 @@ async function gradesApi(path, body, isAdmin = false) {
 
 function gradesLookup() {
   app.innerHTML = '<section class="login-card grades-lookup">' +
+    '<h1>مشاهدهٔ نمره</h1><p>شمارهٔ دانشجویی خودتان را وارد کنید.</p>' +
+    '<form id="number-lookup"><label class="field"><span>شمارهٔ دانشجویی</span>' +
+    '<input name="studentId" dir="ltr" inputmode="numeric" autocomplete="username" maxlength="40" required></label>' +
+    '<button class="primary full" type="submit">نمایش نمره</button>' +
+    '<div id="number-error" class="form-message" role="alert"></div></form>' +
+    '<div id="number-results" role="status"></div>' +
+    '<p class="actions"><a class="grade-link" href="./?view=grades-private">مشاهده با کد اختصاصی</a></p></section>';
+  $('#number-lookup').onsubmit = async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button');
+    const results = $('#number-results');
+    const errorBox = $('#number-error');
+    results.replaceChildren();
+    errorBox.textContent = '';
+    const studentId = toAsciiDigits(form.elements.studentId.value.trim());
+    if (!/^\d{1,40}$/.test(studentId)) {
+      errorBox.textContent = 'شمارهٔ دانشجویی را با رقم وارد کنید.';
+      return;
+    }
+    button.disabled = true;
+    try {
+      const { grades } = await gradesApi('/by-number', { studentId });
+      if (!grades.length) {
+        results.textContent = 'برای این شمارهٔ دانشجویی نمره‌ای ثبت نشده است.';
+        return;
+      }
+      for (const { title, score } of grades) {
+        const grade = document.createElement('div');
+        grade.className = 'grade-result';
+        const label = document.createElement('p');
+        label.textContent = title;
+        const points = document.createElement('strong');
+        points.textContent = fa(score) + ' از ۲۰';
+        grade.append(label, points);
+        results.append(grade);
+      }
+    } catch (error) {
+      errorBox.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+
+function standaloneGradeAdmin() {
+  app.innerHTML = '<div class="page-heading"><div><div class="eyebrow">پنل استاد</div>' +
+    '<h1>ثبت نمرهٔ امتحان</h1></div><button id="number-back" class="secondary">بازگشت به پنل استاد</button></div>' +
+    '<section class="login-card grades-lookup"><form id="number-entry"><fieldset class="grade-fields">' +
+    '<label class="field"><span>عنوان امتحان</span>' +
+    '<input name="title" maxlength="150" placeholder="مثلاً میان‌ترم مدار منطقی" required></label>' +
+    '<label class="field"><span>شمارهٔ دانشجویی</span>' +
+    '<input name="studentId" dir="ltr" inputmode="numeric" maxlength="40" autocomplete="off" required></label>' +
+    '<label class="field"><span>نمره از ۲۰</span>' +
+    '<input name="score" dir="ltr" inputmode="decimal" maxlength="8" required></label>' +
+    '<p class="note">هر کسی که این شمارهٔ دانشجویی را داشته باشد، می‌تواند این نمره را ببیند.</p>' +
+    '<button class="primary full" type="submit">ثبت نمره</button></fieldset>' +
+    '<p id="number-entry-status" class="grade-status" role="status"></p></form></section>';
+  const back = $('#number-back');
+  back.onclick = () => busy(back, adminHome);
+  $('#number-entry').onsubmit = async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const title = form.elements.title.value.trim();
+    const studentId = toAsciiDigits(form.elements.studentId.value.trim());
+    const input = toAsciiDigits(form.elements.score.value.trim()).replace(/[٫,]/g, '.');
+    const status = $('#number-entry-status');
+    const fields = form.querySelector('fieldset');
+    const announce = (message, failed = false) => {
+      status.textContent = message;
+      status.classList.toggle('error', failed);
+    };
+    if (!title || !/^\d{1,40}$/.test(studentId) ||
+        !/^(?:\d{1,2}(?:\.\d{1,2})?|\.\d{1,2})$/.test(input) || Number(input) > 20) {
+      announce('عنوان، شمارهٔ دانشجویی و نمره‌ای بین ۰ تا ۲۰ با حداکثر دو رقم اعشار وارد کنید.', true);
+      return;
+    }
+    fields.disabled = back.disabled = true;
+    announce('در حال ثبت…');
+    try {
+      await gradesApi('/admin/by-number', { title, studentId, score: Number(input) }, true);
+      announce('نمرهٔ شمارهٔ دانشجویی ' + studentId + ' ثبت شد.');
+      form.elements.studentId.value = '';
+      form.elements.score.value = '';
+    } catch (error) {
+      announce(error.message, true);
+    } finally {
+      fields.disabled = back.disabled = false;
+    }
+    if (!form.elements.studentId.value) form.elements.studentId.focus();
+  };
+}
+
+function privateGradesLookup() {
+  app.innerHTML = '<section class="login-card grades-lookup">' +
     '<h1>مشاهدهٔ نمره</h1><p>شمارهٔ دانشجویی و کد مشاهدهٔ نمره را که استاد برای این آزمون به شما داده وارد کنید.</p>' +
     '<form id="grade-lookup-form"><label class="field"><span>شمارهٔ دانشجویی</span>' +
     '<input name="studentId" dir="ltr" autocomplete="username" maxlength="40" required></label>' +
@@ -31,7 +126,8 @@ function gradesLookup() {
     '<input name="code" dir="ltr" type="password" maxlength="64" autocomplete="off" required></label>' +
     '<button class="primary full" type="submit">نمایش نمره</button>' +
     '<div id="grade-error" class="form-message" role="alert"></div></form>' +
-    '<div id="grade-result" class="grade-result" role="status" hidden><p></p><strong></strong></div></section>';
+    '<div id="grade-result" class="grade-result" role="status" hidden><p></p><strong></strong></div>' +
+    '<p class="actions"><a class="grade-link" href="./?view=grades">مشاهده با شمارهٔ دانشجویی</a></p></section>';
   $('#grade-lookup-form').onsubmit = async event => {
     event.preventDefault();
     const form = event.currentTarget;

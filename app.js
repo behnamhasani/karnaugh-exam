@@ -104,6 +104,8 @@ async function adminHome() {
     reportButton.replaceWith(actions);
     actions.append(reportButton, gradeButton);
   });
+  $('.admin-layout').insertAdjacentHTML('beforebegin', '<div class="actions grade-admin-shortcut"><button id="standalone-grade" class="primary">ثبت نمرهٔ امتحان</button></div>');
+  $('#standalone-grade').onclick = () => { standaloneGradeAdmin(); app.focus(); };
   $('#create-exam').onsubmit = async e => {
     e.preventDefault();
     if (credentials && !confirm('کدهای ورود آزمون قبلی را ذخیره کرده‌اید؟')) return;
@@ -128,10 +130,11 @@ async function showReport(id) {
 }
 window.addEventListener('beforeunload', e => { if (attempt?.started !== null && attempt?.submitted === null && $('#answer') && $('#answer').value !== attempt.draft) { e.preventDefault(); e.returnValue = ''; } });
 async function boot() {
-  if (new URLSearchParams(location.search).get('view') === 'grades') {
+  const view = new URLSearchParams(location.search).get('view');
+  if (view === 'grades' || view === 'grades-private') {
     $('#grades-nav').classList.add('active');
     $('#grades-nav').setAttribute('aria-current', 'page');
-    return gradesLookup();
+    return view === 'grades' ? gradesLookup() : privateGradesLookup();
   }
   if (window.KARNAUGH_CONFIG?.cloud && !apiBase) { app.innerHTML = '<section class="card"><h1>اتصال آزمون هنوز تنظیم نشده است.</h1><p>پس از راه‌اندازی پایگاه داده، نشانی سرور باید در تنظیمات سایت ثبت شود.</p></section>'; return; }
   if (location.pathname === '/admin' || new URLSearchParams(location.search).get('view') === 'admin') { $('#admin-nav').classList.add('active'); if (!adminToken) return adminLogin(); try { await adminHome(); } catch { sessionStorage.removeItem('admin-token'); adminLogin(); } }
